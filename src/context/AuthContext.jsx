@@ -7,10 +7,9 @@ export const AuthProvider = ({ children }) => {
     const [loading, setLoading] = useState(true);
     const checkAuth = async () => {
         try {
-            const response = await axios.get(`${API_URL}/api/me`,
-                {
-                    withCredentials: true
-                });
+            const response = await axios.get(`${API_URL}/api/me`, {
+                withCredentials: true
+            });
             setUser(response.data.user);
         } catch (error) {
             setUser(null);

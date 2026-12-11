@@ -284,13 +284,19 @@
 
 @media (max-width: 600px) {
     .auth-page {
-        padding: 100px 15px 30px;
+        min-height: 100dvh;
+        height: auto;
+        overflow-x: hidden;
+        overflow-y: auto;
+        align-items: flex-start;
+        padding: 90px 15px 30px;
     }
 
     .auth-card {
+        width: 100%;
         max-width: 100%;
-        padding: 30px 22px;
-        border-radius: 20px;
+        padding: 25px 20px;
+        margin: auto;
     }
 
     .auth-header h1 {
