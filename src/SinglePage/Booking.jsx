@@ -1,9 +1,17 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import axios from "axios";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { findSegment, segmentFare } from "../utils/trainSegment";
 import "./Booking.css";
 const API_URL = import.meta.env.VITE_API_URL;
+
+// Today's date as YYYY-MM-DD in the user's local time zone
+const getTodayString = () => {
+    const d = new Date();
+    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    return d.toISOString().split("T")[0];
+};
+
 const Booking = () => {
     const { service, id } = useParams();
     const navigate = useNavigate();
@@ -22,6 +30,12 @@ const Booking = () => {
     const [selectedBusType, setSelectedBusType] = useState("");
     const [selectedRoom, setSelectedRoom] = useState("");
     const [bookingLoading, setBookingLoading] = useState(false);
+    // Travel date: prefilled from the search (?date=...) but editable here
+    const [travelDate, setTravelDate] = useState(qDate);
+    const needsTravelDate =
+        service === "train" ||
+        service === "flight" ||
+        service === "bus";
     const formatValue = (value) => {
         if (
             value === null ||
@@ -206,30 +220,19 @@ const Booking = () => {
         return 0;
     };
     const handleBooking = async () => {
+        // Travel date is required for trains, flights and buses
+        if (needsTravelDate) {
+            if (!travelDate) {
+                alert("Please select a travel date");
+                return;
+            }
+            if (travelDate < getTodayString()) {
+                alert("Travel date cannot be in the past");
+                return;
+            }
+        }
         try {
             setBookingLoading(true);
-            const bookingData = {
-                service,
-                serviceId: id,
-                passengers,
-                selectedClass:
-                    service === "train" ||
-                        service === "flight"
-                        ? selectedClass
-                        : "",
-                selectedBusType:
-                    service === "bus"
-                        ? selectedBusType
-                        : "",
-                selectedRoom:
-                    service === "hotel"
-                        ? selectedRoom
-                        : "",
-                farePerPassenger:
-                    selectedFare,
-                totalFare:
-                    selectedFare * passengers
-            };
             const response = await axios.post(
                 `${API_URL}/api/bookings`,
                 {
@@ -257,7 +260,7 @@ const Booking = () => {
                             toStation: trainSeg.toStop.station,
                         }
                         : {}),
-                    ...(qDate ? { travelDate: qDate } : {}),
+                    ...(travelDate ? { travelDate } : {}),
                     ...(service === "cab" && qKm ? { distanceKm: qKm } : {}),
                     ...(service === "hotel" && qIn
                         ? { checkInDate: qIn, checkOutDate: qOut }
@@ -357,9 +360,9 @@ const Booking = () => {
             <div className="booking-container">
                 {}
                 <div className="booking-summary">
-                    {(qDate || qIn || qKm > 0) && (
+                    {(travelDate || qIn || qKm > 0) && (
                         <p className="booking-trip-note">
-                            {qDate && <>📅 {qDate}{" "}</>}
+                            {travelDate && <>📅 {travelDate}{" "}</>}
                             {qIn && <>📅 {qIn}{qOut ? ` → ${qOut}` : ""}{" "}</>}
                             {service === "cab" && qKm > 0 && <>🛣️ {qKm} km</>}
                         </p>
@@ -618,6 +621,24 @@ const Booking = () => {
                     <h2>
                         Booking Details
                     </h2>
+                    {}
+                    {needsTravelDate && (
+                        <div className="form-group">
+                            <label>
+                                Travel Date
+                            </label>
+                            <input
+                                type="date"
+                                value={travelDate}
+                                min={getTodayString()}
+                                onChange={(e) =>
+                                    setTravelDate(
+                                        e.target.value
+                                    )
+                                }
+                            />
+                        </div>
+                    )}
                     {}
                     {service !== "hotel" && (
                         <div className="form-group">
