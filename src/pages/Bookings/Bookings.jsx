@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import "./Bookings.css";
@@ -34,9 +34,6 @@ const Bookings = () => {
                     withCredentials: true
                 }
             );
-
-            console.log("User data:", response.data);
-
             const user = response.data.user;
 
             setBookings({
@@ -49,7 +46,6 @@ const Bookings = () => {
 
         } catch (err) {
 
-            console.error("Fetch bookings error:", err);
 
             if (err.response?.status === 401) {
                 setError("Please login to view your bookings.");
@@ -150,6 +146,7 @@ const Bookings = () => {
     };
 
 
+    // Date the booking was made (a real timestamp, shown in local time)
     const formatDate = (date) => {
 
         if (!date) {
@@ -162,6 +159,26 @@ const Bookings = () => {
                 day: "2-digit",
                 month: "short",
                 year: "numeric"
+            }
+        );
+    };
+
+
+    // Travel / check-in / check-out dates are stored as plain calendar dates
+    // (UTC midnight), so format them in UTC to avoid showing the wrong day.
+    const formatTravelDate = (date) => {
+
+        if (!date) {
+            return "-";
+        }
+
+        return new Date(date).toLocaleDateString(
+            "en-IN",
+            {
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+                timeZone: "UTC"
             }
         );
     };
@@ -317,6 +334,67 @@ const Bookings = () => {
                                             {booking.serviceId || "-"}
                                         </strong>
                                     </div>
+
+
+                                    {booking.fromStation && booking.toStation && (
+                                        <div>
+                                            <span>Route</span>
+
+                                            <strong>
+                                                {booking.fromStation} → {booking.toStation}
+                                            </strong>
+                                        </div>
+                                    )}
+
+
+                                    {booking.journeyDate && (
+                                        <div>
+                                            <span>Travel Date</span>
+
+                                            <strong>
+                                                {formatTravelDate(
+                                                    booking.journeyDate
+                                                )}
+                                            </strong>
+                                        </div>
+                                    )}
+
+
+                                    {booking.checkInDate && (
+                                        <div>
+                                            <span>Check-in</span>
+
+                                            <strong>
+                                                {formatTravelDate(
+                                                    booking.checkInDate
+                                                )}
+                                            </strong>
+                                        </div>
+                                    )}
+
+
+                                    {booking.checkOutDate && (
+                                        <div>
+                                            <span>Check-out</span>
+
+                                            <strong>
+                                                {formatTravelDate(
+                                                    booking.checkOutDate
+                                                )}
+                                            </strong>
+                                        </div>
+                                    )}
+
+
+                                    {booking.distanceKm > 0 && (
+                                        <div>
+                                            <span>Distance</span>
+
+                                            <strong>
+                                                {booking.distanceKm} km
+                                            </strong>
+                                        </div>
+                                    )}
 
 
                                     <div>
