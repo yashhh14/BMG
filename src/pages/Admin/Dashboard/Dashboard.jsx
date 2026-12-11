@@ -18,6 +18,7 @@ const Dashboard = () => {
         try {
             await axios.post(
                 `${API_URL}/api/admin/logout`,
+                {},
                 {
                     withCredentials: true
                 }

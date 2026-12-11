@@ -35,13 +35,13 @@ export const AdminProvider = ({ children }) => {
                 params.set("trainName", filters.trainName.trim());
             }
             if (filters?.source?.trim()) {
-                params.set("source",filters.source.trim());
+                params.set("source", filters.source.trim());
             }
             if (filters?.destination?.trim()) {
-                params.set("destination",filters.destination.trim());
+                params.set("destination", filters.destination.trim());
             }
-            params.set("page",page);
-            params.set("limit",25);
+            params.set("page", page);
+            params.set("limit", 25);
             const response = await axios.get(`${API_URL}/api/admin/trains?${params.toString()}`,
                 {
                     withCredentials: true
@@ -60,33 +60,38 @@ export const AdminProvider = ({ children }) => {
         try {
             setLoading(true);
             await fetchTrainCount();
-            const [flightsResponse,busesResponse,cabsResponse,hotelsResponse] = await Promise.all([axios.get(`${API_URL}/api/admin/flights`,
-                    {
-                        withCredentials: true
-                    }
-                ),
-                axios.get(`${API_URL}/api/admin/buses`,
-                    {
-                        withCredentials: true
-                    }
-                ),
+            const [flightsResponse, busesResponse, cabsResponse, hotelsResponse] = await Promise.all([axios.get(`${API_URL}/api/admin/flights`,
+                {
+                    withCredentials: true
+                }
+            ),
+            axios.get(`${API_URL}/api/admin/buses`,
+                {
+                    withCredentials: true
+                }
+            ),
 
-                axios.get(`${API_URL}/api/admin/cabs`,
-                    {
-                        withCredentials: true
-                    }
-                ),
-                axios.get(`${API_URL}/api/admin/hotels`,
-                    {
-                        withCredentials: true
-                    }
-                )
+            axios.get(`${API_URL}/api/admin/cabs`,
+                {
+                    withCredentials: true
+                }
+            ),
+            axios.get(`${API_URL}/api/admin/hotels`,
+                {
+                    withCredentials: true
+                }
+            )
             ]);
             setFlights(flightsResponse.data.flights || []);
             setBuses(busesResponse.data.buses || []);
             setCabs(cabsResponse.data.cabs || []);
             setHotels(hotelsResponse.data.hotels || []);
         } catch (error) {
+            console.error("Admin data fetching failed:", {
+                status: error.response?.status,
+                message: error.response?.data?.message,
+                url: error.config?.url
+            });
         } finally {
             setLoading(false);
         }
