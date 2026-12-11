@@ -32,8 +32,6 @@ const AdminLogin = () => {
                     withCredentials: true
                 }
             );
-
-            console.log("Admin login:", response.data);
             navigate("/admin/dashboard");
         } catch (error) {
             setError(
