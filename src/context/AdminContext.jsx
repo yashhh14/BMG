@@ -26,33 +26,33 @@ export const AdminProvider = ({ children }) => {
         }
     };
     const searchTrains = async (filters = {}, page = 1) => {
+        const normalizedFilters = {
+            trainNo: String(filters.trainNo || "").trim(),
+            trainName: String(filters.trainName || "").trim(),
+            source: String(filters.source || "").trim(),
+            destination: String(filters.destination || "").trim()
+        };
+
+        const params = new URLSearchParams();
+        Object.entries(normalizedFilters).forEach(([key, value]) => {
+            if (value) params.set(key, value);
+        });
+        params.set("page", String(Math.max(Number(page) || 1, 1)));
+        params.set("limit", "25");
+
         try {
-            const params = new URLSearchParams();
-            if (filters?.trainNo?.trim()) {
-                params.set("trainNo", filters.trainNo.trim());
-            }
-            if (filters?.trainName?.trim()) {
-                params.set("trainName", filters.trainName.trim());
-            }
-            if (filters?.source?.trim()) {
-                params.set("source", filters.source.trim());
-            }
-            if (filters?.destination?.trim()) {
-                params.set("destination", filters.destination.trim());
-            }
-            params.set("page", page);
-            params.set("limit", 25);
-            const response = await axios.get(`${API_URL}/api/admin/trains?${params.toString()}`,
-                {
-                    withCredentials: true
-                }
+            const response = await axios.get(
+                `${API_URL}/api/admin/trains?${params.toString()}`,
+                { withCredentials: true }
             );
+
             setTrains(response.data.trains || []);
             setTrainResultTotal(Number(response.data.total) || 0);
             setTrainPage(Number(response.data.page) || 1);
             setTrainTotalPages(Number(response.data.totalPages) || 0);
             return response.data;
         } catch (error) {
+            console.error("Admin train search failed:", error.response?.data || error.message);
             throw error;
         }
     };
@@ -60,38 +60,33 @@ export const AdminProvider = ({ children }) => {
         try {
             setLoading(true);
             await fetchTrainCount();
-            const [flightsResponse, busesResponse, cabsResponse, hotelsResponse] = await Promise.all([axios.get(`${API_URL}/api/admin/flights`,
-                {
-                    withCredentials: true
-                }
-            ),
-            axios.get(`${API_URL}/api/admin/buses`,
-                {
-                    withCredentials: true
-                }
-            ),
+            const [flightsResponse,busesResponse,cabsResponse,hotelsResponse] = await Promise.all([axios.get(`${API_URL}/api/admin/flights`,
+                    {
+                        withCredentials: true
+                    }
+                ),
+                axios.get(`${API_URL}/api/admin/buses`,
+                    {
+                        withCredentials: true
+                    }
+                ),
 
-            axios.get(`${API_URL}/api/admin/cabs`,
-                {
-                    withCredentials: true
-                }
-            ),
-            axios.get(`${API_URL}/api/admin/hotels`,
-                {
-                    withCredentials: true
-                }
-            )
+                axios.get(`${API_URL}/api/admin/cabs`,
+                    {
+                        withCredentials: true
+                    }
+                ),
+                axios.get(`${API_URL}/api/admin/hotels`,
+                    {
+                        withCredentials: true
+                    }
+                )
             ]);
             setFlights(flightsResponse.data.flights || []);
             setBuses(busesResponse.data.buses || []);
             setCabs(cabsResponse.data.cabs || []);
             setHotels(hotelsResponse.data.hotels || []);
         } catch (error) {
-            console.error("Admin data fetching failed:", {
-                status: error.response?.status,
-                message: error.response?.data?.message,
-                url: error.config?.url
-            });
         } finally {
             setLoading(false);
         }

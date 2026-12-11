@@ -660,6 +660,11 @@
     border-color: #0786a3;
     box-shadow: 0 0 0 3px rgba(7, 134, 163, 0.12);
 }
+.train-search-hint {
+    margin: 12px 0 0;
+    color: #8a5a00;
+    font-size: 13px;
+}
 .train-search-actions {
     display: flex;
     align-items: center;

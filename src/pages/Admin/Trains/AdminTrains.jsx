@@ -7,9 +7,11 @@ import PageLoader from "../../../components/PageLoader/PageLoader";
 const API_URL = import.meta.env.VITE_API_URL;
 const AdminTrains = () => {
     const navigate = useNavigate();
-    const { trains, setTrains, trainTotal, trainResultTotal, trainPage, trainTotalPages, searchTrains, setTrainResultTotal, fetchTrainCount, loading: adminLoading } = useAdmin();
+    const { trains, setTrains, trainTotal, trainResultTotal, trainPage, trainTotalPages, searchTrains, setTrainResultTotal, setTrainPage, setTrainTotalPages, fetchTrainCount, loading: adminLoading } = useAdmin();
     const [loading, setLoading] = useState(true);
     const [searchFilters, setSearchFilters] = useState({ trainNo: "", trainName: "", source: "", destination: "" });
+    // Keep the filters used for the displayed results separate from the editable inputs.
+    const [appliedFilters, setAppliedFilters] = useState({ trainNo: "", trainName: "", source: "", destination: "" });
     const [searched, setSearched] = useState(false);
     const [searchLoading, setSearchLoading] = useState(false);
     const [editingTrain, setEditingTrain] = useState(null);
@@ -24,11 +26,10 @@ const AdminTrains = () => {
             clearTimeout(timer);
         };
     }, []);
-    const hasSearchFilters =
-        Object.values(searchFilters).some(
-            (value) =>
-                value.trim() !== ""
-        );
+    const hasAppliedSearch = Object.values(appliedFilters).some(
+        (value) => value.trim() !== ""
+    );
+    const filtersChanged = JSON.stringify(searchFilters) !== JSON.stringify(appliedFilters);
     const handleSearchChange = (
         field,
         value
@@ -39,19 +40,20 @@ const AdminTrains = () => {
         }));
     };
     const handleSearch = async () => {
-        if (!hasSearchFilters) {
-            setTrains([]);
-            setTrainResultTotal(0);
-            setSearched(false);
+        const filters = Object.fromEntries(
+            Object.entries(searchFilters).map(([key, value]) => [key, value.trim()])
+        );
+        const hasFilters = Object.values(filters).some(Boolean);
+
+        if (!hasFilters) {
+            handleClearSearch();
             return;
         }
         try {
             setSearchLoading(true);
+            setAppliedFilters(filters);
             setSearched(true);
-            await searchTrains(
-                searchFilters,
-                1
-            );
+            await searchTrains(filters, 1);
         } catch (error) {
             console.error(
                 "Train search error:",
@@ -74,8 +76,11 @@ const AdminTrains = () => {
             source: "",
             destination: ""
         });
+        setAppliedFilters({ trainNo: "", trainName: "", source: "", destination: "" });
         setTrains([]);
         setTrainResultTotal(0);
+        setTrainPage(1);
+        setTrainTotalPages(0);
         setSearched(false);
     };
     const handleDelete = async (
@@ -96,9 +101,9 @@ const AdminTrains = () => {
                 }
             );
             await fetchTrainCount();
-            if (hasSearchFilters) {
+            if (hasAppliedSearch) {
                 await searchTrains(
-                    searchFilters,
+                    appliedFilters,
                     trainPage
                 );
             } else {
@@ -522,9 +527,9 @@ const AdminTrains = () => {
                     }
                 );
                 await fetchTrainCount();
-                if (hasSearchFilters) {
+                if (hasAppliedSearch) {
                     await searchTrains(
-                        searchFilters,
+                        appliedFilters,
                         1
                     );
                 } else {
@@ -570,9 +575,9 @@ const AdminTrains = () => {
                     withCredentials: true
                 }
             );
-            if (hasSearchFilters) {
+            if (hasAppliedSearch) {
                 await searchTrains(
-                    searchFilters,
+                    appliedFilters,
                     trainPage
                 );
             }
@@ -598,7 +603,7 @@ const AdminTrains = () => {
         page
     ) => {
         if (
-            !hasSearchFilters ||
+            !hasAppliedSearch ||
             page < 1 ||
             page > trainTotalPages ||
             page === trainPage
@@ -608,7 +613,7 @@ const AdminTrains = () => {
         try {
             setSearchLoading(true);
             await searchTrains(
-                searchFilters,
+                appliedFilters,
                 page
             );
         } catch (error) {
@@ -797,6 +802,11 @@ const AdminTrains = () => {
                         }
                     </span>
                 </div>
+                {searched && filtersChanged && (
+                    <p className="train-search-hint">
+                        Your filters have changed. Select Search Trains to apply the updated filters.
+                    </p>
+                )}
             </div>
             {adminLoading ||
                 searchLoading ? (
