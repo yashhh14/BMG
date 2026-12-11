@@ -1,50 +1,53 @@
 import "./Flights.css";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import ServiceMenu from "../../components/ServiceMenu/ServiceMenu";
 import SearchLoader from "../../components/SearchLoader/SearchLoader";
 import PageLoader from "../../components/PageLoader/PageLoader";
+import { findSegment, segmentFare, getFullFare, runsOnDate, weekdayName } from "../../utils/trainSegment";
 const API_URL = import.meta.env.VITE_API_URL;
 const Flights = () => {
     const navigate = useNavigate();
-    const [from, setFrom] = useState("");
-    const [to, setTo] = useState("");
-    const [date, setDate] = useState("");
+    const [searchParams, setSearchParams] = useSearchParams();
+    const [from, setFrom] = useState(searchParams.get("from") || "");
+    const [to, setTo] = useState(searchParams.get("to") || "");
+    const [date, setDate] = useState(searchParams.get("date") || "");
     const [flights, setFlights] = useState([]);
+    const [applied, setApplied] = useState({
+        from: searchParams.get("from") || "",
+        to: searchParams.get("to") || "",
+        date: searchParams.get("date") || "",
+    });
+    const [searched, setSearched] = useState(false);
+    const [today] = useState(() => {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    });
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
-    const searchFlights = async (e) => {
-        e.preventDefault();
-        if (!from || !to) {
-            setError("Please enter departure and destination");
-            return;
-        }
+    const fetchFlights = async (fromValue, toValue, instant = false, dateValue = "") => {
+        setApplied({ from: fromValue, to: toValue, date: dateValue });
+        const startTime = Date.now();
         try {
             setLoading(true);
             setError("");
             setFlights([]);
-            const startTime = Date.now();
-            const response = await axios.get(
-                `${API_URL}/api/flights`,
-                {
-                    params: {
-                        from,
-                        to
-                    }
+            const response = await axios.get(`${API_URL}/api/flights`, {
+                params: {
+                    from: fromValue,
+                    to: toValue
                 }
-            );
-            const elapsedTime = Date.now() - startTime;
-            const remainingTime = Math.max(
-                2500 - elapsedTime,
-                0
-            );
-            await new Promise((resolve) =>
-                setTimeout(resolve, remainingTime)
-            );
-            setFlights(
-                response.data.flights || []
-            );
+            });
+            if (!instant) {
+                const elapsedTime = Date.now() - startTime;
+                const remainingTime = Math.max(2500 - elapsedTime, 0);
+                await new Promise((resolve) =>
+                    setTimeout(resolve, remainingTime)
+                );
+            }
+            setFlights(response.data.flights || []);
+            setSearched(true);
         } catch (err) {
             console.error(err);
             setError(
@@ -55,6 +58,37 @@ const Flights = () => {
             setLoading(false);
         }
     };
+    const searchFlights = (e) => {
+        e.preventDefault();
+        if (!from || !to) {
+            setError("Please enter departure and destination");
+            return;
+        }
+        const next = { from, to };
+        if (date) next.date = date;
+        setSearchParams(next, { replace: true });
+        fetchFlights(from, to, false, date);
+    };
+    useEffect(() => {
+        const savedFrom = searchParams.get("from");
+        const savedTo = searchParams.get("to");
+        if (savedFrom && savedTo) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            fetchFlights(savedFrom, savedTo, true, searchParams.get("date") || "");
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+    const visible = flights
+        .map((f) => ({ flight: f, seg: findSegment(f, applied.from, applied.to) }))
+        .filter(({ flight, seg }) => runsOnDate(flight, applied.date, seg));
+    const detailQuery = (() => {
+        const q = new URLSearchParams();
+        if (applied.from) q.set("from", applied.from);
+        if (applied.to) q.set("to", applied.to);
+        if (applied.date) q.set("date", applied.date);
+        const str = q.toString();
+        return str ? `?${str}` : "";
+    })();
     return (
         <div className="flights-page">
             { }
@@ -130,6 +164,7 @@ const Flights = () => {
                                 </label>
                                 <input
                                     type="date"
+                                    min={today}
                                     value={date}
                                     onChange={(e) =>
                                         setDate(e.target.value)
@@ -171,12 +206,12 @@ const Flights = () => {
                                 ✈️
                             </div>
                             <h2>
-                                Search for a flight
+                                {searched ? "No flights found" : "Search for a flight"}
                             </h2>
                             <p>
-                                Enter your departure and
-                                destination to find available
-                                flights.
+                                {searched
+                                    ? "No flights available for this route. Check the city or airport and try again."
+                                    : "Enter your departure and destination to find available flights."}
                             </p>
                         </div>
                     )
@@ -188,12 +223,26 @@ const Flights = () => {
                     </div>
                 )}
                 { }
+                {!loading && searched && !error && flights.length > 0 && (
+                    <div className="flight-summary">
+                        {visible.length} flight{visible.length === 1 ? "" : "s"} found
+                        {applied.date ? ` for ${weekdayName(applied.date)}, ${applied.date}` : ""}
+                    </div>
+                )}
+                {!loading && searched && !error && flights.length > 0 && visible.length === 0 && (
+                    <div className="empty-flights">
+                        <div>📅</div>
+                        <h2>No flights on this date</h2>
+                        <p>
+                            None of the flights from {applied.from} to {applied.to} operate on{" "}
+                            {weekdayName(applied.date)}. Try a different date.
+                        </p>
+                    </div>
+                )}
                 {!loading &&
-                    flights.map((flight) => {
-                        const economyFare =
-                            typeof flight.classes?.Economy === "object"
-                                ? flight.classes?.Economy?.fare
-                                : flight.classes?.Economy;
+                    visible.map(({ flight, seg }) => {
+                        const baseFare = getFullFare(flight.classes?.Economy);
+                        const economyFare = seg ? segmentFare(baseFare, flight, seg) : baseFare;
                         return (
                             <div
                                 className="flight-card"
@@ -217,7 +266,7 @@ const Flights = () => {
                                 <div className="flight-route">
                                     <div>
                                         <strong>
-                                            {flight.departure}
+                                            {seg ? seg.departure : flight.departure}
                                         </strong>
                                         <span>
                                             {flight.sourceCode}
@@ -226,7 +275,7 @@ const Flights = () => {
                                     { }
                                     <div className="flight-duration">
                                         <span>
-                                            {flight.duration}
+                                            {seg ? seg.duration || flight.duration : flight.duration}
                                         </span>
                                         <div className="route-line">
                                             ─────────✈
@@ -237,7 +286,7 @@ const Flights = () => {
                                     </div>
                                     <div>
                                         <strong>
-                                            {flight.arrival}
+                                            {seg ? seg.arrival : flight.arrival}
                                         </strong>
                                         <span>
                                             {flight.destinationCode}
@@ -250,13 +299,13 @@ const Flights = () => {
                                         Starting from
                                     </span>
                                     <strong>
-                                        ₹{economyFare ?? "N/A"}
+                                        {economyFare ? `₹${economyFare}` : "N/A"}
                                     </strong>
                                     { }
                                     <button
                                         onClick={() =>
                                             navigate(
-                                                `/single/flight/${flight.flightNo}`
+                                                `/single/flight/${flight.flightNo}${detailQuery}`
                                             )
                                         }
                                     >

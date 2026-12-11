@@ -417,3 +417,5 @@
         font-size: 13px;
     }
 }
+
+.flight-summary { margin:0 0 16px; color:#4b5a70; font-size:14px; font-weight:600; }

@@ -1,11 +1,19 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { findSegment, segmentFare } from "../utils/trainSegment";
 import "./Booking.css";
 const API_URL = import.meta.env.VITE_API_URL;
 const Booking = () => {
     const { service, id } = useParams();
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const qFrom = searchParams.get("from") || "";
+    const qTo = searchParams.get("to") || "";
+    const qDate = searchParams.get("date") || "";
+    const qKm = Number(searchParams.get("km")) || 0;
+    const qIn = searchParams.get("checkin") || "";
+    const qOut = searchParams.get("checkout") || "";
     const [serviceData, setServiceData] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -51,16 +59,17 @@ const Booking = () => {
         }
         return Number(classData) || 0;
     };
+    const trainSeg = (service === "train" || service === "bus") && serviceData ? findSegment(serviceData, qFrom, qTo) : null;
+    const getJourneyFare = (classData) => {
+        const full = getClassFare(classData);
+        return trainSeg ? segmentFare(full, serviceData, trainSeg) : full;
+    };
     const getBusFare = (fareData) => {
-        if (
-            fareData !== null &&
-            typeof fareData === "object"
-        ) {
-            return Number(
-                fareData?.fare
-            ) || 0;
-        }
-        return Number(fareData) || 0;
+        const full =
+            fareData !== null && typeof fareData === "object"
+                ? Number(fareData?.fare) || 0
+                : Number(fareData) || 0;
+        return trainSeg ? segmentFare(full, serviceData, trainSeg) : full;
     };
     useEffect(() => {
         fetchService();
@@ -177,9 +186,9 @@ const Booking = () => {
                 serviceData.classes?.[
                 selectedClass
                 ];
-            return getClassFare(
-                classData
-            );
+            return service === "train"
+                ? getJourneyFare(classData)
+                : getClassFare(classData);
         }
         if (service === "bus") {
             return getBusFare(
@@ -190,9 +199,8 @@ const Booking = () => {
         }
         if (service === "cab") {
             return (
-                Number(
-                    serviceData.baseFare
-                ) || 0
+                (Number(serviceData.baseFare) || 0) +
+                qKm * (Number(serviceData.farePerKm) || 0)
             );
         }
         return 0;
@@ -242,7 +250,18 @@ const Booking = () => {
                             : "",
                     farePerPassenger: selectedFare,
                     totalFare:
-                        selectedFare * passengers
+                        selectedFare * passengers,
+                    ...(trainSeg
+                        ? {
+                            fromStation: trainSeg.fromStop.station,
+                            toStation: trainSeg.toStop.station,
+                        }
+                        : {}),
+                    ...(qDate ? { travelDate: qDate } : {}),
+                    ...(service === "cab" && qKm ? { distanceKm: qKm } : {}),
+                    ...(service === "hotel" && qIn
+                        ? { checkInDate: qIn, checkOutDate: qOut }
+                        : {})
                 },
                 {
                     withCredentials: true
@@ -338,6 +357,13 @@ const Booking = () => {
             <div className="booking-container">
                 {}
                 <div className="booking-summary">
+                    {(qDate || qIn || qKm > 0) && (
+                        <p className="booking-trip-note">
+                            {qDate && <>📅 {qDate}{" "}</>}
+                            {qIn && <>📅 {qIn}{qOut ? ` → ${qOut}` : ""}{" "}</>}
+                            {service === "cab" && qKm > 0 && <>🛣️ {qKm} km</>}
+                        </p>
+                    )}
                     {}
                     {service === "train" && (
                         <>
@@ -350,12 +376,12 @@ const Booking = () => {
                                 <div>
                                     <strong>
                                         {formatValue(
-                                            serviceData.departure
+                                            (trainSeg ? trainSeg.departure : serviceData.departure)
                                         )}
                                     </strong>
                                     <span>
                                         {formatValue(
-                                            serviceData.source
+                                            (trainSeg ? trainSeg.fromStop.station : serviceData.source)
                                         )}
                                     </span>
                                 </div>
@@ -365,12 +391,12 @@ const Booking = () => {
                                 <div>
                                     <strong>
                                         {formatValue(
-                                            serviceData.arrival
+                                            (trainSeg ? trainSeg.arrival : serviceData.arrival)
                                         )}
                                     </strong>
                                     <span>
                                         {formatValue(
-                                            serviceData.destination
+                                            (trainSeg ? trainSeg.toStop.station : serviceData.destination)
                                         )}
                                     </span>
                                 </div>
@@ -384,7 +410,7 @@ const Booking = () => {
                             <p>
                                 Duration:{" "}
                                 {formatValue(
-                                    serviceData.duration
+                                    (trainSeg ? trainSeg.duration || serviceData.duration : serviceData.duration)
                                 )}
                             </p>
                         </>
@@ -464,12 +490,12 @@ const Booking = () => {
                                 <div>
                                     <strong>
                                         {formatValue(
-                                            serviceData.departure
+                                            (trainSeg ? trainSeg.departure : serviceData.departure)
                                         )}
                                     </strong>
                                     <span>
                                         {formatValue(
-                                            serviceData.source
+                                            (trainSeg ? trainSeg.fromStop.station : serviceData.source)
                                         )}
                                     </span>
                                 </div>
@@ -479,12 +505,12 @@ const Booking = () => {
                                 <div>
                                     <strong>
                                         {formatValue(
-                                            serviceData.arrival
+                                            (trainSeg ? trainSeg.arrival : serviceData.arrival)
                                         )}
                                     </strong>
                                     <span>
                                         {formatValue(
-                                            serviceData.destination
+                                            (trainSeg ? trainSeg.toStop.station : serviceData.destination)
                                         )}
                                     </span>
                                 </div>
@@ -642,9 +668,9 @@ const Booking = () => {
                                             ]
                                         ) => {
                                             const fare =
-                                                getClassFare(
-                                                    classData
-                                                );
+                                                service === "train"
+                                                    ? getJourneyFare(classData)
+                                                    : getClassFare(classData);
                                             return (
                                                 <option
                                                     key={className}

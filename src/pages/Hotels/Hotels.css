@@ -238,7 +238,7 @@
 }
 .hotel-card {
     display: grid;
-    grid-template-columns: 220px 1fr 180px;
+    grid-template-columns: 200px 1fr 190px 180px;
     align-items: center;
     gap: 30px;
     padding: 25px;
@@ -416,4 +416,28 @@
     .route-line {
         font-size: 13px;
     }
+}
+
+.hotel-input label { display:block; margin-bottom:3px; color:#6e7785; font-size:11px; font-weight:700; text-transform:uppercase; }
+.hotel-stay { margin-bottom:8px; padding:5px 9px; border-radius:8px; background:#e8f6fa; color:#087f9c; font-size:12px; font-weight:700; }
+
+.hotel-image { width:100%; height:150px; display:flex; align-items:center; justify-content:center; overflow:hidden; border-radius:14px; background:#e8f8fc; font-size:44px; }
+.hotel-image img { width:100%; height:100%; object-fit:cover; display:block; }
+.hotel-info { text-align:left; }
+.hotel-info h3 { margin:0 0 6px; color:#172033; font-size:19px; }
+.hotel-info > span { display:block; color:#7a8495; font-size:13px; }
+.hotel-rating { display:flex; align-items:center; gap:10px; margin:10px 0; color:#172033; font-weight:700; font-size:14px; }
+.hotel-rating span { padding:3px 9px; border-radius:20px; background:#fff3dc; color:#b86e00; font-size:12px; font-weight:700; }
+.hotel-info p { margin:0; color:#7a8495; font-size:13px; line-height:1.5; }
+.hotel-details { text-align:left; }
+.hotel-details > span { display:block; color:#7a8495; font-size:12px; }
+.hotel-details > strong { display:block; margin-bottom:10px; color:#172033; font-size:15px; }
+.hotel-action { display:flex; flex-direction:column; justify-content:center; text-align:right; }
+.hotel-action > span { display:block; margin-bottom:5px; color:#7a8495; font-size:12px; }
+.hotel-action > strong { display:block; margin-bottom:12px; color:#172033; font-size:23px; }
+.hotel-action button { width:100%; padding:11px 18px; border:none; border-radius:10px; background:#087f9c; color:white; font-size:13px; font-weight:700; cursor:pointer; transition:.25s ease; }
+.hotel-action button:hover { background:#075f76; transform:translateY(-2px); }
+@media (max-width:1000px){
+  .hotel-image{ height:190px; }
+  .hotel-info,.hotel-details,.hotel-action{ text-align:center; }
 }

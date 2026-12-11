@@ -1,7 +1,7 @@
 import "./Hotels.css";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import ServiceMenu from "../../components/ServiceMenu/ServiceMenu";
 import SearchLoader from "../../components/SearchLoader/SearchLoader";
 import PageLoader from "../../components/PageLoader/PageLoader";
@@ -9,40 +9,38 @@ import PageLoader from "../../components/PageLoader/PageLoader";
 const API_URL = import.meta.env.VITE_API_URL;
 const Hotels = () => {
     const navigate = useNavigate();
-    const [city, setCity] = useState("");
+    const [searchParams, setSearchParams] = useSearchParams();
+    const [city, setCity] = useState(searchParams.get("city") || "");
+    const [checkIn, setCheckIn] = useState(searchParams.get("checkin") || "");
+    const [checkOut, setCheckOut] = useState(searchParams.get("checkout") || "");
+    const [today] = useState(() => {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    });
+    const [searched, setSearched] = useState(false);
     const [hotels, setHotels] = useState([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
-
-    const searchHotels = async (e) => {
-        e.preventDefault();
-
-        if (!city) {
-            setError("Please enter a city");
-            return;
-        }
-
+    const fetchHotels = async (cityValue, instant = false) => {
         const startTime = Date.now();
-
         try {
             setLoading(true);
             setError("");
             setHotels([]);
-
             const response = await axios.get(`${API_URL}/api/hotels`, {
                 params: {
-                    city
+                    city: cityValue
                 }
             });
-
-            const elapsedTime = Date.now() - startTime;
-            const remainingTime = Math.max(1500 - elapsedTime, 0);
-
-            await new Promise((resolve) =>
-                setTimeout(resolve, remainingTime)
-            );
-
+            if (!instant) {
+                const elapsedTime = Date.now() - startTime;
+                const remainingTime = Math.max(1500 - elapsedTime, 0);
+                await new Promise((resolve) =>
+                    setTimeout(resolve, remainingTime)
+                );
+            }
             setHotels(response.data.hotels || []);
+            setSearched(true);
         } catch (err) {
             console.error(err);
             setError(
@@ -53,7 +51,43 @@ const Hotels = () => {
             setLoading(false);
         }
     };
-
+    const searchHotels = (e) => {
+        e.preventDefault();
+        if (!city) {
+            setError("Please enter a city");
+            return;
+        }
+        if (checkIn && checkOut && checkOut <= checkIn) {
+            setError("Check-out must be after check-in");
+            return;
+        }
+        const next = { city };
+        if (checkIn) next.checkin = checkIn;
+        if (checkOut) next.checkout = checkOut;
+        setSearchParams(next, { replace: true });
+        fetchHotels(city);
+    };
+    useEffect(() => {
+        const savedCity = searchParams.get("city");
+        if (savedCity) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            fetchHotels(savedCity, true);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+    const sIn = searchParams.get("checkin") || "";
+    const sOut = searchParams.get("checkout") || "";
+    const nights =
+        sIn && sOut
+            ? Math.round((new Date(`${sOut}T00:00:00`) - new Date(`${sIn}T00:00:00`)) / 86400000)
+            : 0;
+    const detailQuery = (() => {
+        const q = new URLSearchParams();
+        if (sIn) q.set("checkin", sIn);
+        if (sOut) q.set("checkout", sOut);
+        const str = q.toString();
+        return str ? `?${str}` : "";
+    })();
     return (
         <div className="hotels-page">
             {loading && <PageLoader type="hotel" />}
@@ -95,6 +129,32 @@ const Hotels = () => {
                             </div>
                         </div>
 
+                        <div className="hotel-input">
+                            <span>📅</span>
+                            <div>
+                                <label>Check-in</label>
+                                <input
+                                    type="date"
+                                    min={today}
+                                    value={checkIn}
+                                    onChange={(e) => setCheckIn(e.target.value)}
+                                />
+                            </div>
+                        </div>
+
+                        <div className="hotel-input">
+                            <span>📅</span>
+                            <div>
+                                <label>Check-out</label>
+                                <input
+                                    type="date"
+                                    min={checkIn || today}
+                                    value={checkOut}
+                                    onChange={(e) => setCheckOut(e.target.value)}
+                                />
+                            </div>
+                        </div>
+
                         <button
                             type="submit"
                             className="hotel-search-btn"
@@ -126,10 +186,11 @@ const Hotels = () => {
                 {!loading && hotels.length === 0 && !error && (
                     <div className="empty-hotels">
                         <div>🏨</div>
-                        <h2>Search for a hotel</h2>
+                        <h2>{searched ? "No hotels found" : "Search for a hotel"}</h2>
                         <p>
-                            Enter your city to find
-                            available hotels.
+                            {searched
+                                ? "No hotels available in this city."
+                                : "Enter your city and stay dates to find available hotels."}
                         </p>
                     </div>
                 )}
@@ -174,10 +235,15 @@ const Hotels = () => {
                             </div>
 
                             <div className="hotel-details">
-                                <span>Check-in</span>
+                                {nights > 0 && (
+                                    <div className="hotel-stay">
+                                        {sIn} → {sOut} · {nights} night{nights === 1 ? "" : "s"}
+                                    </div>
+                                )}
+                                <span>Check-in time</span>
                                 <strong>{hotel.checkIn}</strong>
 
-                                <span>Check-out</span>
+                                <span>Check-out time</span>
                                 <strong>{hotel.checkOut}</strong>
                             </div>
 
@@ -198,7 +264,7 @@ const Hotels = () => {
                                 <button
                                     onClick={() =>
                                         navigate(
-                                            `/single/hotel/${hotel.hotelId}`
+                                            `/single/hotel/${hotel.hotelId}${detailQuery}`
                                         )
                                     }
                                 >
