@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import axios from "axios";
 const AdminContext = createContext();
-const API_URL = import.meta.env.VITE_API_URL;
+const API_URL = import.meta.env.VITE_API_URL|| "";
 export const AdminProvider = ({ children }) => {
     const [trains, setTrains] = useState([]);
     const [trainTotal, setTrainTotal] = useState(0);
@@ -60,33 +60,38 @@ export const AdminProvider = ({ children }) => {
         try {
             setLoading(true);
             await fetchTrainCount();
-            const [flightsResponse,busesResponse,cabsResponse,hotelsResponse] = await Promise.all([axios.get(`${API_URL}/api/admin/flights`,
-                    {
-                        withCredentials: true
-                    }
-                ),
-                axios.get(`${API_URL}/api/admin/buses`,
-                    {
-                        withCredentials: true
-                    }
-                ),
+            const [flightsResponse, busesResponse, cabsResponse, hotelsResponse] = await Promise.all([axios.get(`${API_URL}/api/admin/flights`,
+                {
+                    withCredentials: true
+                }
+            ),
+            axios.get(`${API_URL}/api/admin/buses`,
+                {
+                    withCredentials: true
+                }
+            ),
 
-                axios.get(`${API_URL}/api/admin/cabs`,
-                    {
-                        withCredentials: true
-                    }
-                ),
-                axios.get(`${API_URL}/api/admin/hotels`,
-                    {
-                        withCredentials: true
-                    }
-                )
+            axios.get(`${API_URL}/api/admin/cabs`,
+                {
+                    withCredentials: true
+                }
+            ),
+            axios.get(`${API_URL}/api/admin/hotels`,
+                {
+                    withCredentials: true
+                }
+            )
             ]);
             setFlights(flightsResponse.data.flights || []);
             setBuses(busesResponse.data.buses || []);
             setCabs(cabsResponse.data.cabs || []);
             setHotels(hotelsResponse.data.hotels || []);
         } catch (error) {
+            console.error(
+                "Admin data loading failed:",
+                error.response?.status,
+                error.response?.data || error.message
+            );
         } finally {
             setLoading(false);
         }
