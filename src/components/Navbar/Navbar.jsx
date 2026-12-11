@@ -42,7 +42,7 @@ const Navbar = () => {
                     <div className="bodyNav">
                         <NavLink to="/" className={navClass} > Home
                         </NavLink>
-                        <NavLink to="/bookings" className={navClass} > 🎫 My Bookings
+                        <NavLink to="/my-bookings" className={navClass} > 🎫 My Bookings
                         </NavLink>
                         <NavLink to="/settings" className={navClass} > ⚙️ Settings
                         </NavLink>
@@ -80,7 +80,7 @@ const Navbar = () => {
                     <NavLink to="/" onClick={closeMenu} end className={mobileClass} >  🏠
                         <span>Home</span>
                     </NavLink>
-                    <NavLink to="/bookings" onClick={closeMenu} className={mobileClass} > 🎫
+                    <NavLink to="/my-bookings" onClick={closeMenu} className={mobileClass} > 🎫
                         <span>My Bookings</span>
                     </NavLink>
                     <NavLink to="/settings" onClick={closeMenu} className={mobileClass} > ⚙️
