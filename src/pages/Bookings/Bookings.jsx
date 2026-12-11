@@ -184,6 +184,46 @@ const Bookings = () => {
     };
 
 
+    // Today as YYYY-MM-DD in the user's local time zone
+    const getTodayString = () => {
+        const d = new Date();
+        d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+        return d.toISOString().split("T")[0];
+    };
+
+
+    // Works out what to show in the status badge.
+    // A confirmed booking whose travel date (or hotel check-out date)
+    // is before today is shown as "Journey Completed".
+    const getDisplayStatus = (booking) => {
+
+        const status = (booking.status || "confirmed").toLowerCase();
+
+        if (status === "cancelled" || status === "pending") {
+            return { className: status, label: status };
+        }
+
+        const endDate =
+            booking.service === "hotel"
+                ? booking.checkOutDate || booking.journeyDate
+                : booking.journeyDate;
+
+        if (endDate) {
+            // Dates are stored as UTC midnight, so compare the UTC calendar day
+            const endDay = new Date(endDate).toISOString().split("T")[0];
+
+            if (endDay < getTodayString()) {
+                return {
+                    className: "completed",
+                    label: "Journey Completed"
+                };
+            }
+        }
+
+        return { className: status, label: status };
+    };
+
+
     const handleExplore = () => {
         navigate("/");
     };
@@ -317,9 +357,9 @@ const Bookings = () => {
 
 
                                     <span
-                                        className={`booking-status ${booking.status?.toLowerCase()}`}
+                                        className={`booking-status ${getDisplayStatus(booking).className}`}
                                     >
-                                        {booking.status || "Confirmed"}
+                                        {getDisplayStatus(booking).label}
                                     </span>
 
                                 </div>
