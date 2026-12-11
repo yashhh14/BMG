@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import HomeBg from "../../assets/hero_background.png";
 import IntroAnimation from "../../components/IntroAnimation/IntroAnimation";
 const INTRO_KEY = "bookmyjourney_intro_seen";
-const INTRO_EXPIRY = 5 * 60 * 1000; // 5 minutes
+const INTRO_EXPIRY = 20 * 60 * 1000; // 5 minutes
 const Home = () => {
   const [showLoader, setShowLoader] = useState(false);
   useEffect(() => {
