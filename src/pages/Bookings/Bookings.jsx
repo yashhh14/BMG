@@ -62,35 +62,26 @@ const Bookings = () => {
     };
 
 
+
     const getAllBookings = () => {
-
         return [
-            ...bookings.trains.map(item => ({
-                ...item,
-                service: "train"
-            })),
+            ...(Array.isArray(bookings.trains) ? bookings.trains : [])
+                .map(item => ({ ...item, service: "train" })),
 
-            ...bookings.flights.map(item => ({
-                ...item,
-                service: "flight"
-            })),
+            ...(Array.isArray(bookings.flights) ? bookings.flights : [])
+                .map(item => ({ ...item, service: "flight" })),
 
-            ...bookings.buses.map(item => ({
-                ...item,
-                service: "bus"
-            })),
+            ...(Array.isArray(bookings.buses) ? bookings.buses : [])
+                .map(item => ({ ...item, service: "bus" })),
 
-            ...bookings.cabs.map(item => ({
-                ...item,
-                service: "cab"
-            })),
+            ...(Array.isArray(bookings.cabs) ? bookings.cabs : [])
+                .map(item => ({ ...item, service: "cab" })),
 
-            ...bookings.hotels.map(item => ({
-                ...item,
-                service: "hotel"
-            }))
+            ...(Array.isArray(bookings.hotels) ? bookings.hotels : [])
+                .map(item => ({ ...item, service: "hotel" }))
         ];
     };
+
 
 
     const allBookings = getAllBookings();
@@ -195,8 +186,8 @@ const Bookings = () => {
     // Works out what to show in the status badge.
     // A confirmed booking whose travel date (or hotel check-out date)
     // is before today is shown as "Journey Completed".
-    const getDisplayStatus = (booking) => {
 
+    const getDisplayStatus = (booking) => {
         const status = (booking.status || "confirmed").toLowerCase();
 
         if (status === "cancelled" || status === "pending") {
@@ -209,19 +200,24 @@ const Bookings = () => {
                 : booking.journeyDate;
 
         if (endDate) {
-            // Dates are stored as UTC midnight, so compare the UTC calendar day
-            const endDay = new Date(endDate).toISOString().split("T")[0];
+            const parsedDate = new Date(endDate);
 
-            if (endDay < getTodayString()) {
-                return {
-                    className: "completed",
-                    label: "Journey Completed"
-                };
+            // Prevent invalid dates from crashing the page
+            if (!Number.isNaN(parsedDate.getTime())) {
+                const endDay = parsedDate.toISOString().split("T")[0];
+
+                if (endDay < getTodayString()) {
+                    return {
+                        className: "completed",
+                        label: "Journey Completed"
+                    };
+                }
             }
         }
 
         return { className: status, label: status };
     };
+
 
 
     const handleExplore = () => {
